@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+/bin/
+/blog-be
+*.test
+*.out
+.DS_Store
+.idea/
+.vscode/
