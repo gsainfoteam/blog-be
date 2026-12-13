@@ -48,6 +48,14 @@ TEST_DATABASE_URL='postgres://blog:blog@localhost:5432/blog?sslmode=disable' go 
 
 에러 본문: `{"error":"..."}`.
 
+### `GET /articles/{pageId}/views`
+
+`{"views":12}`. 한 번도 조회되지 않은 글은 `0`. `Cache-Control: public, s-maxage=30, stale-while-revalidate=60`.
+
+### `POST /articles/{pageId}/views`
+
+본문 없음. 조회수를 1 올리고 `{"views":13}`을 반환(`no-store`). 같은 세션의 중복 집계 방지는 클라이언트(FE) 몫이며, 서버는 IP당 분당 한도만 적용한다. 잘못된 `pageId`는 `400`.
+
 ### `GET /healthz`
 
 `{"status":"ok"}` (프로세스 생존 확인, DB는 조회하지 않음).

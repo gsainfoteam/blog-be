@@ -51,6 +51,7 @@ func run(log *slog.Logger) error {
 		Addr: ":" + cfg.Port,
 		Handler: httpapi.NewRouter(httpapi.Options{
 			Reactions:          pg,
+			Views:              pg,
 			AllowedOrigins:     cfg.AllowedOrigins,
 			RateLimitPerMinute: cfg.RateLimitPerMinute,
 			IPs:                httpapi.IPResolver{TrustHeaders: cfg.TrustProxyHeaders, TrustedProxies: cfg.TrustedProxyCIDRs},

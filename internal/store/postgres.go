@@ -4,6 +4,7 @@ package store
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"sort"
@@ -61,6 +62,27 @@ SELECT type, count FROM article_reactions WHERE article_id = $1 AND type <> $2`,
 		return nil, err
 	}
 	return collect(rows)
+}
+
+// Views returns the stored view count for an article (0 if none).
+func (p *Postgres) Views(ctx context.Context, articleID string) (int64, error) {
+	var n int64
+	err := p.pool.QueryRow(ctx,
+		`SELECT count FROM article_views WHERE article_id = $1`, articleID).Scan(&n)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, nil
+	}
+	return n, err
+}
+
+// AddView atomically increments the counter and returns the new count.
+func (p *Postgres) AddView(ctx context.Context, articleID string) (int64, error) {
+	var n int64
+	err := p.pool.QueryRow(ctx, `
+INSERT INTO article_views (article_id, count) VALUES ($1, 1)
+ON CONFLICT (article_id) DO UPDATE SET count = article_views.count + 1
+RETURNING count`, articleID).Scan(&n)
+	return n, err
 }
 
 func collect(rows pgx.Rows) (reaction.Counts, error) {

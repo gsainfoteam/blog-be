@@ -12,6 +12,7 @@ import (
 // Options configures NewRouter.
 type Options struct {
 	Reactions          ReactionStore
+	Views              ViewStore // nil disables the views routes
 	AllowedOrigins     []string
 	RateLimitPerMinute int // 0 disables rate limiting
 	IPs                IPResolver
@@ -30,6 +31,9 @@ func NewRouter(o Options) http.Handler {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	registerReactions(mux, reactionHandlers{store: o.Reactions, log: log})
+	if o.Views != nil {
+		registerViews(mux, viewHandlers{store: o.Views, log: log})
+	}
 
 	var h http.Handler = mux
 	if o.RateLimitPerMinute > 0 {
@@ -41,4 +45,9 @@ func NewRouter(o Options) http.Handler {
 func registerReactions(mux *http.ServeMux, h reactionHandlers) {
 	mux.HandleFunc("GET /articles/{pageId}/reactions", h.get)
 	mux.HandleFunc("POST /articles/{pageId}/reactions", h.post)
+}
+
+func registerViews(mux *http.ServeMux, h viewHandlers) {
+	mux.HandleFunc("GET /articles/{pageId}/views", h.get)
+	mux.HandleFunc("POST /articles/{pageId}/views", h.post)
 }

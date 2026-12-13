@@ -279,3 +279,41 @@ func TestClientIP(t *testing.T) {
 		}
 	}
 }
+
+type fakeViews struct {
+	mu sync.Mutex
+	n  map[string]int64
+}
+
+func (f *fakeViews) Views(_ context.Context, id string) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.n[id], nil
+}
+
+func (f *fakeViews) AddView(_ context.Context, id string) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.n[id]++
+	return f.n[id], nil
+}
+
+func TestViews(t *testing.T) {
+	h := newServer(newFake(), func(o *Options) { o.Views = &fakeViews{n: map[string]int64{}} })
+	path := "/articles/" + pageID + "/views"
+
+	if rec := do(h, "GET", path, ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"views":0`) {
+		t.Fatalf("get: %d %s", rec.Code, rec.Body)
+	}
+	do(h, "POST", path, "")
+	rec := do(h, "POST", path, "")
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"views":2`) {
+		t.Fatalf("post: %d %s", rec.Code, rec.Body)
+	}
+	if rec.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("cache-control: %q", rec.Header().Get("Cache-Control"))
+	}
+	if rec := do(h, "POST", "/articles/bad/views", ""); rec.Code != 400 {
+		t.Fatalf("bad id: %d", rec.Code)
+	}
+}
